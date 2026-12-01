@@ -7,9 +7,6 @@ on:
       version:
         description: 'Versión (ej. 1.0.0)'
         required: true
-      base:
-        description: 'Etiqueta de la versión borrador que trae el zip del programa'
-        required: true
 permissions:
   contents: write
 jobs:
@@ -22,12 +19,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Bajar el programa empaquetado
+      - name: Bajar el programa empaquetado (rama «programa», en partes)
+        uses: actions/checkout@v4
+        with:
+          ref: programa
+          path: base
+      - name: Unir las partes y descomprimir
         shell: pwsh
         run: |
-          gh release download "${{ inputs.base }}" --pattern "*.zip" --dir base
+          $partes = Get-ChildItem base -Filter 'programa.zip.parte-*' | Sort-Object Name
+          $salida = [System.IO.File]::Create("$PWD\programa.zip")
+          foreach ($p in $partes) { $b = [System.IO.File]::ReadAllBytes($p.FullName); $salida.Write($b, 0, $b.Length) }
+          $salida.Close()
           New-Item -ItemType Directory -Force app | Out-Null
-          Get-ChildItem base -Filter *.zip | ForEach-Object { Expand-Archive $_.FullName -DestinationPath app -Force }
+          Expand-Archive programa.zip -DestinationPath app -Force
       - name: Versión
         shell: pwsh
         run: npm version "${{ inputs.version }}" --no-git-tag-version --allow-same-version
@@ -38,4 +43,4 @@ jobs:
         shell: pwsh
         run: |
           gh release create "v${{ inputs.version }}" (Get-ChildItem dist -Include *.exe,*.blockmap,latest.yml -File -Recurse | ForEach-Object { $_.FullName }) --title "Syster PRO ${{ inputs.version }}" --notes "Syster PRO ${{ inputs.version }}" --latest
-          gh release delete "${{ inputs.base }}" --yes --cleanup-tag
+          git push origin --delete programa
