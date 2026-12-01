@@ -1,0 +1,41 @@
+# Crea el instalador .exe de Syster PRO a partir del programa ya empaquetado (zip)
+# y publica la versión con latest.yml para las actualizaciones automáticas.
+name: Instalador
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión (ej. 1.0.0)'
+        required: true
+      base:
+        description: 'Etiqueta de la versión borrador que trae el zip del programa'
+        required: true
+permissions:
+  contents: write
+jobs:
+  instalador:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bajar el programa empaquetado
+        shell: pwsh
+        run: |
+          gh release download "${{ inputs.base }}" --pattern "*.zip" --dir base
+          New-Item -ItemType Directory -Force app | Out-Null
+          Get-ChildItem base -Filter *.zip | ForEach-Object { Expand-Archive $_.FullName -DestinationPath app -Force }
+      - name: Versión
+        shell: pwsh
+        run: npm version "${{ inputs.version }}" --no-git-tag-version --allow-same-version
+      - name: Crear el instalador
+        shell: pwsh
+        run: npx --yes electron-builder@26.15.3 --win nsis --x64 --prepackaged app --publish never
+      - name: Publicar la versión
+        shell: pwsh
+        run: |
+          gh release create "v${{ inputs.version }}" (Get-ChildItem dist -Include *.exe,*.blockmap,latest.yml -File -Recurse | ForEach-Object { $_.FullName }) --title "Syster PRO ${{ inputs.version }}" --notes "Syster PRO ${{ inputs.version }}" --latest
+          gh release delete "${{ inputs.base }}" --yes --cleanup-tag

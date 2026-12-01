@@ -1,0 +1,51 @@
+{
+  "name": "syster-pro-actualizaciones",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Instaladores de Syster PRO",
+  "author": "N12 Labs",
+  "build": {
+    "appId": "es.n12labs.syster-pro",
+    "productName": "Syster PRO",
+    "copyright": "N12 Labs",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Syster-PRO-instalador.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Syster PRO",
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082",
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "uninstallDisplayName": "Syster PRO"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/luiscornejolalupu-svg/syster-pro-actualizaciones/releases/latest/download"
+      }
+    ],
+    "electronVersion": "44.4.5",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    }
+  }
+}
